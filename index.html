@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 이미지 프롬프트 생성기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .form-section {
+            display: none;
+        }
+        
+        .form-section.active {
+            display: block;
+        }
+        
+        .type-option {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 10px;
+        }
+        
+        .type-option:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+        
+        .type-option.selected {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            box-shadow: 0 0 20px rgba(79, 172, 254, 0.5);
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        .label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        .input, .select, .textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.8);
+        }
+        
+        .input:focus, .select:focus, .textarea:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+        
+        .sample-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+            margin: 10px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            color: #333;
+        }
+        
+        .result-box {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+            position: relative;
+            font-family: 'Courier New', monospace;
+            line-height: 1.6;
+            min-height: 100px;
+        }
+        
+        .copy-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #4facfe;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .mode-toggle {
+            display: flex;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50px;
+            padding: 5px;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+        
+        .mode-btn {
+            flex: 1;
+            max-width: 200px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: transparent;
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .mode-btn.active {
+            background: white;
+            color: #333;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .grid {
+            display: grid;
+            gap: 20px;
+        }
+        
+        .grid-2 {
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        }
+        
+        .grid-4 {
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        }
+        
+        .ai-tool-card {
+            text-align: center; 
+            background: rgba(255,255,255,0.7); 
+            padding: 15px; 
+            border-radius: 10px; 
+            cursor: pointer; 
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        
+        .ai-tool-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            background: rgba(255,255,255,0.9);
+            border-color: #4facfe;
+        }
+        
+        .ai-tool-card:active {
+            transform: scale(0.95);
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 헤더 -->
+        <div class="card text-center">
+            <h1 style="font-size: 2.5rem; font-weight: 700; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px;">
+                AI 이미지 프롬프트 생성기
+            </h1>
+            <p style="font-size: 1.1rem; color: #666; margin-bottom: 0;">
+                전문가급 프롬프트로 완벽한 AI 이미지를 생성하세요
+            </p>
+        </div>
+
+        <!-- 모드 선택 -->
+        <div class="card">
+            <div class="mode-toggle">
+                <button class="mode-btn active" id="manual-mode">
+                    🎨 수동 모드 (상세 설정)
+                </button>
+                <button class="mode-btn" id="auto-mode">
+                    🤖 자동 모드 (간단 입력)
+                </button>
+            </div>
+        </div>
+
+        <!-- 1단계: 이미지 유형 선택 -->
+        <div class="card">
+            <h2 style="font-size: 1.5rem; font-weight: 600; margin-bottom: 20px; color: #333;">
+                1단계: 이미지 유형 선택
+            </h2>
+            
+            <div class="grid grid-4">
+                <div class="type-option" data-type="photo" id="type-photo">
+                    <div style="font-size: 2rem; margin-bottom: 10px;">📷</div>
+                    <div style="font-weight: 600; font-size: 1.1rem;">사진</div>
+                    <div style="font-size: 0.9rem; opacity: 0.9;">실제 같은 사진</div>
+                    <div style="font-size: 0.8rem; margin-top: 8px;">예: 인물, 풍경, 거리</div>
+                </div>
+                
+                <div class="type-option" data-type="illustration" id="type-illustration">
+                    <div style="font-size: 2rem; margin-bottom: 10px;">🎨</div>
+                    <div style="font-weight: 600; font-size: 1.1rem;">일러스트</div>
+                    <div style="font-size: 0.9rem; opacity: 0.9;">그림, 스티커</div>
+                    <div style="font-size: 0.8rem; margin-top: 8px;">예: 카툰, 수채화, 디지털</div>
+                </div>
+                
+                <div class="type-option" data-type="logo" id="type-logo">
+                    <div style="font-size: 2rem; margin-bottom: 10px;">🏷️</div>
+                    <div style="font-weight: 600; font-size: 1.1rem;">로고</div>
+                    <div style="font-size: 0.9rem; opacity: 0.9;">브랜드 로고</div>
+                    <div style="font-size: 0.8rem; margin-top: 8px;">예: 미니멀, 빈티지, 모던</div>
+                </div>
+                
+                <div class="type-option" data-type="product" id="type-product">
+                    <div style="font-size: 2rem; margin-bottom: 10px;">📦</div>
+                    <div style="font-weight: 600; font-size: 1.1rem;">제품 사진</div>
+                    <div style="font-size: 0.9rem; opacity: 0.9;">상업용 제품</div>
+                    <div style="font-size: 0.8rem; margin-top: 8px;">예: 스튜디오, 광고용</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 자동 모드 간단 입력 -->
+        <div id="auto-section" class="card hidden">
+            <h2 style="font-size: 1.5rem; font-weight: 600; margin-bottom: 20px; color: #333;">
+                2단계: 원하는 이미지 설명
+            </h2>
+            <div class="input-group">
+                <label class="label">만들고 싶은 이미지를 자유롭게 설명해주세요</label>
+                <textarea id="auto-description" class="textarea" rows="4" placeholder="예: 노을이 지는 바다에서 서핑하는 사람의 모습을 드라마틱하게 찍은 사진"></textarea>
+                <div class="sample-text">
+                    💡 예시: "귀여운 강아지가 공원에서 뛰어노는 모습", "모던한 커피숍 로고", "고급스러운 향수 제품 사진"
+                </div>
+            </div>
+        </div>
+
+        <!-- 수동 모드 상세 설정 -->
+        <div id="manual-section" class="card">
+            <h2 style="font-size: 1.5rem; font-weight: 600; margin-bottom: 20px; color: #333;">
+                2단계: 상세 설정
+            </h2>
+            
+            <!-- 사진 설정 -->
+            <div id="photo-settings" class="form-section active">
+                <div class="grid grid-2">
+                    <div class="input-group">
+                        <label class="label">📝 핵심 주제 (무엇을 찍을 것인가)</label>
+                        <input type="text" class="input" id="photo-subject" placeholder="예: 30대 여성 바리스타가 라떼 아트를 만드는 모습">
+                        <div class="sample-text">
+                            💡 샘플: "나이든 일본인 도예가", "우주복을 입은 고양이", "석양을 바라보는 할아버지"
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="label">📐 촬영 각도</label>
+                        <select class="select" id="photo-angle">
+                            <option value="close-up portrait">클로즈업 인물 사진</option>
+                            <option value="medium shot">미디엄 샷</option>
+                            <option value="full shot">풀 샷</option>
+                            <option value="wide-angle shot">와이드 앵글 샷</option>
+                            <option value="aerial view">항공 뷰</option>
+                            <option value="low angle">로우 앵글</option>
+                            <option value="high angle">하이 앵글</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="label">💡 조명 스타일</label>
+                        <select class="select" id="photo-lighting">
+                            <option value="natural light with soft bokeh">부드러운 보케 효과를 내는 자연광</option>
+                            <option value="warm golden hour sunlight">황금 시간대의 따뜻한 햇살</option>
+                            <option value="soft studio lighting">부드러운 스튜디오 조명</option>
+                            <option value="dramatic lighting">극적인 조명</option>
+                            <option value="neon city lights">네온사인 불빛</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="label">🎭 분위기</label>
+                        <select class="select" id="photo-mood">
+                            <option value="peaceful and serene">평화롭고 고요함</option>
+                            <option value="energetic and vibrant">활기차고 생동감 넘침</option>
+                            <option value="mysterious and moody">신비롭고 분위기 있음</option>
+                            <option value="nostalgic and dreamy">향수를 자극하고 꿈결 같음</option>
+                            <option value="romantic and elegant">로맨틱하고 우아함</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label class="label">✨ 추가 상세 묘사</label>
+                    <textarea class="textarea" id="photo-details" rows="3" placeholder="예: 흙으로 더러워진 앞치마를 두르고, 물레 앞에서 작업에 집중하고 있다. 배경에는 완성된 도자기들이 보인다."></textarea>
+                    <div class="sample-text">
+                        💡 팁: 감정, 행동, 배경, 소품, 색상, 질감 등을 포함하면 더 생생한 이미지가 생성됩니다.
+                    </div>
+                </div>
+            </div>
+
+            <!-- 일러스트 설정 -->
+            <div id="illustration-settings" class="form-section">
+                <div class="grid grid-2">
+                    <div class="input-group">
+                        <label class="label">📝 그릴 대상</label>
+                        <input type="text" class="input" id="illu-subject" placeholder="예: 작은 대나무 모자를 쓴 행복한 레서판다">
+                        <div class="sample-text">
+                            💡 샘플: "마법사 고양이", "우주 탐험가 토끼", "요리사 판다"
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="label">🎨 그림 스타일</label>
+                        <select class="select" id="illu-style">
+                            <option value="kawaii-style cute">귀여운 카와이 스타일</option>
+                            <option value="minimalist line art">미니멀 라인 아트</option>
+                            <option value="watercolor illustration">수채화 일러스트</option>
+                            <option value="cartoon style">카툰 스타일</option>
+                            <option value="anime style">애니메 스타일</option>
+                            <option value="disney style">디즈니 스타일</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="label">🌈 색상 팔레트</label>
+                        <select class="select" id="illu-colors">
+                            <option value="bright vibrant colors">밝고 생생한 색상</option>
+                            <option value="soft pastel colors">부드러운 파스텔 색상</option>
+                            <option value="warm earth tones">따뜻한 흙톤</option>
+                            <option value="cool blue tones">시원한 블루 톤</option>
+                            <option value="rainbow colors">무지개 색상</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="label">🖼️ 배경</label>
+                        <select class="select" id="illu-background">
+                            <option value="white background">흰색 배경</option>
+                            <option value="transparent background">투명 배경</option>
+                            <option value="nature background">자연 배경</option>
+                            <option value="galaxy background">은하 배경</option>
+                            <option value="simple pattern background">심플 패턴 배경</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 로고 설정 -->
+            <div id="logo-settings" class="form-section">
+                <div class="grid grid-2">
+                    <div class="input-group">
+                        <label class="label">💬 로고에 들어갈 텍스트</label>
+                        <input type="text" class="input" id="logo-text" placeholder="예: The Daily Grind">
+                        <div class="sample-text">
+                            💡 샘플: "TechFlow", "Nature's Best", "Creative Studio"
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="label">🎯 로고 컨셉</label>
+                        <input type="text" class="input" id="logo-concept" placeholder="예: 커피숍을 위한 따뜻하고 친근한 로고">
+                        <div class="sample-text">
+                            💡 샘플: "IT회사용 미래적 로고", "친환경 브랜드용 자연스러운 로고"
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="label">✒️ 폰트 스타일</label>
+                        <select class="select" id="logo-font">
+                            <option value="clean modern font">깔끔한 모던 폰트</option>
+                            <option value="elegant serif font">우아한 세리프 폰트</option>
+                            <option value="playful handwritten font">재미있는 손글씨 폰트</option>
+                            <option value="bold impact font">굵은 임팩트 폰트</option>
+                            <option value="minimalist font">미니멀 폰트</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="label">🎨 색상 조합</label>
+                        <select class="select" id="logo-colors">
+                            <option value="black and white">흑백</option>
+                            <option value="blue and white">블루 & 화이트</option>
+                            <option value="gold and black">골드 & 블랙</option>
+                            <option value="green and white">그린 & 화이트</option>
+                            <option value="gradient colors">그라데이션</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 제품 사진 설정 -->
+            <div id="product-settings" class="form-section">
+                <div class="grid grid-2">
+                    <div class="input-group">
+                        <label class="label">📦 제품명</label>
+                        <input type="text" class="input" id="product-name" placeholder="예: 고급 스킨케어 세럼 병">
+                        <div class="sample-text">
+                            💡 샘플: "스마트폰", "향수병", "스포츠화", "초콜릿 패키지"
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="label">🏞️ 배경</label>
+                        <select class="select" id="product-background">
+                            <option value="white marble surface">흰색 대리석 표면</option>
+                            <option value="wooden background">나무 배경</option>
+                            <option value="solid color background">단색 배경</option>
+                            <option value="nature background">자연 배경</option>
+                            <option value="luxury fabric">고급 패브릭</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="label">💡 조명</label>
+                        <select class="select" id="product-lighting">
+                            <option value="studio lighting">스튜디오 조명</option>
+                            <option value="natural sunlight">자연 태양광</option>
+                            <option value="soft lighting">부드러운 조명</option>
+                            <option value="dramatic lighting">드라마틱 조명</option>
+                            <option value="colorful RGB lighting">화려한 RGB 조명</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="label">📐 촬영 각도</label>
+                        <select class="select" id="product-angle">
+                            <option value="front view">정면 촬영</option>
+                            <option value="45 degree angle">45도 각도</option>
+                            <option value="top-down view">탑다운 뷰</option>
+                            <option value="low angle">로우 앵글</option>
+                            <option value="close-up macro">클로즈업 매크로</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3단계: 추가 설정 -->
+        <div class="card">
+            <h2 style="font-size: 1.5rem; font-weight: 600; margin-bottom: 20px; color: #333;">
+                3단계: 추가 설정
+            </h2>
+            
+            <div class="grid grid-2">
+                <div class="input-group">
+                    <label class="label">🎯 사용 목적</label>
+                    <input type="text" class="input" id="purpose" placeholder="예: 인스타그램 포스팅용, 웹사이트 헤더용">
+                    <div class="sample-text">
+                        💡 예시: SNS, 광고, 브로셔, 웹사이트, 포스터 등
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label class="label">🚫 제외할 요소</label>
+                    <input type="text" class="input" id="avoid" placeholder="예: 텍스트, 흐림, 워터마크">
+                    <div class="sample-text">
+                        💡 예시: ugly, blurry, watermark, distorted 등
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label class="label">📏 화면 비율</label>
+                    <select class="select" id="ratio">
+                        <option value="1:1">1:1 (정사각형 - 인스타그램)</option>
+                        <option value="16:9">16:9 (가로형 - 유튜브)</option>
+                        <option value="9:16">9:16 (세로형 - 스토리)</option>
+                        <option value="4:3">4:3 (표준)</option>
+                        <option value="3:2">3:2 (사진)</option>
+                    </select>
+                </div>
+                
+                <div class="input-group">
+                    <label class="label">⭐ 품질</label>
+                    <select class="select" id="quality">
+                        <option value="high quality">고품질</option>
+                        <option value="4K resolution">4K 해상도</option>
+                        <option value="professional quality">프로페셔널 품질</option>
+                        <option value="masterpiece">걸작 수준</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- 생성 버튼 -->
+        <div class="card text-center">
+            <button class="btn btn-primary" id="generate-btn">
+                ✨ 프롬프트 생성하기
+            </button>
+            <button class="btn btn-secondary" id="random-btn">
+                🎲 랜덤으로 채우기
+            </button>
+            <button class="btn btn-secondary" id="reset-btn">
+                🔄 초기화
+            </button>
+        </div>
+
+        <!-- 결과 출력 -->
+        <div id="result-section" class="card hidden">
+            <h2 style="font-size: 1.5rem; font-weight: 600; margin-bottom: 20px; color: #333;">
+                🎯 생성된 프롬프트
+            </h2>
+            
+            <div class="result-box">
+                <button class="copy-btn" id="copy-btn">📋 복사</button>
+                <div id="generated-prompt">여기에 생성된 프롬프트가 표시됩니다.</div>
+            </div>
+            
+            <!-- AI 도구 추천 -->
+            <div style="margin-top: 20px; padding: 20px; background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); border-radius: 15px;">
+                <h3 style="margin-bottom: 15px; color: #333;">🤖 추천 AI 이미지 생성 도구</h3>
+                <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
+                    <div class="ai-tool-card" data-url="https://www.midjourney.com" style="text-align: center; background: rgba(255,255,255,0.7); padding: 15px; border-radius: 10px; cursor: pointer; transition: all 0.3s ease;">
+                        <div style="font-size: 1.5rem;">🎨</div>
+                        <div style="font-weight: 600;">Midjourney</div>
+                        <div style="font-size: 0.8rem; color: #666;">Discord</div>
+                    </div>
+                    <div class="ai-tool-card" data-url="https://openai.com/dall-e-3" style="text-align: center; background: rgba(255,255,255,0.7); padding: 15px; border-radius: 10px; cursor: pointer; transition: all 0.3s ease;">
+                        <div style="font-size: 1.5rem;">🌟</div>
+                        <div style="font-weight: 600;">DALL-E 3</div>
+                        <div style="font-size: 0.8rem; color: #666;">OpenAI</div>
+                    </div>
+                    <div class="ai-tool-card" data-url="https://stability.ai" style="text-align: center; background: rgba(255,255,255,0.7); padding: 15px; border-radius: 10px; cursor: pointer; transition: all 0.3s ease;">
+                        <div style="font-size: 1.5rem;">🎭</div>
+                        <div style="font-weight: 600;">Stable Diffusion</div>
+                        <div style="font-size: 0.8rem; color: #666;">무료</div>
+                    </div>
+                    <div class="ai-tool-card" data-url="https://firefly.adobe.com" style="text-align: center; background: rgba(255,255,255,0.7); padding: 15px; border-radius: 10px; cursor: pointer; transition: all 0.3s ease;">
+                        <div style="font-size: 1.5rem;">✨</div>
+                        <div style="font-weight: 600;">Adobe Firefly</div>
+                        <div style="font-size: 0.8rem; color: #666;">Adobe</div>
+                    </div>
+                    <div class="ai-tool-card" data-url="https://gemini.google.com" style="text-align: center; background: rgba(255,255,255,0.7); padding: 15px; border-radius: 10px; cursor: pointer; transition: all 0.3s ease;">
+                        <div style="font-size: 1.5rem;">🔍</div>
+                        <div style="font-weight: 600;">Google Gemini</div>
+                        <div style="font-size: 0.8rem; color: #666;">Google</div>
+                    </div>
+                    <div class="ai-tool-card" data-url="https://www.nanogpt.com" style="text-align: center; background: rgba(255,255,255,0.7); padding: 15px; border-radius: 10px; cursor: pointer; transition: all 0.3s ease;">
+                        <div style="font-size: 1.5rem;">⚡</div>
+                        <div style="font-weight: 600;">NanoGPT</div>
+                        <div style="font-size: 0.8rem; color: #666;">경량화</div>
+                    </div>
+                    <div class="ai-tool-card" data-url="https://banana.dev" style="text-align: center; background: rgba(255,255,255,0.7); padding: 15px; border-radius: 10px; cursor: pointer; transition: all 0.3s ease;">
+                        <div style="font-size: 1.5rem;">🍌</div>
+                        <div style="font-weight: 600;">Banana</div>
+                        <div style="font-size: 0.8rem; color: #666;">서버리스</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 동영상 생성 섹션 -->
+            <div style="margin-top: 20px; padding: 20px; background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); border-radius: 15px;">
+                <h3 style="margin-bottom: 15px; color: #333;">🎬 AI 동영상 생성 도구</h3>
+                <p style="margin-bottom: 15px; color: #555; font-size: 14px;">위에서 생성한 프롬프트를 동영상으로도 만들어보세요!</p>
+                <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
+                    <div class="ai-tool-card" data-url="https://runwayml.com" style="text-align: center; background: rgba(255,255,255,0.7); padding: 15px; border-radius: 10px; cursor: pointer; transition: all 0.3s ease;">
+                        <div style="font-size: 1.5rem;">🎬</div>
+                        <div style="font-weight: 600;">Runway ML</div>
+                        <div style="font-size: 0.8rem; color: #666;">영상 생성</div>
+                    </div>
+                    <div class="ai-tool-card" data-url="https://pika.art" style="text-align: center; background: rgba(255,255,255,0.7); padding: 15px; border-radius: 10px; cursor: pointer; transition: all 0.3s ease;">
+                        <div style="font-size: 1.5rem;">🎭</div>
+                        <div style="font-weight: 600;">Pika</div>
+                        <div style="font-size: 0.8rem; color: #666;">비디오 AI</div>
+                    </div>
+                    <div class="ai-tool-card" data-url="https://stability.ai/stable-video" style="text-align: center; background: rgba(255,255,255,0.7); padding: 15px; border-radius: 10px; cursor: pointer; transition: all 0.3s ease;">
+                        <div style="font-size: 1.5rem;">📹</div>
+                        <div style="font-weight: 600;">Stable Video</div>
+                        <div style="font-size: 0.8rem; color: #666;">무료</div>
+                    </div>
+                    <div class="ai-tool-card" data-url="https://luma.ai" style="text-align: center; background: rgba(255,255,255,0.7); padding: 15px; border-radius: 10px; cursor: pointer; transition: all 0.3s ease;">
+                        <div style="font-size: 1.5rem;">🌟</div>
+                        <div style="font-weight: 600;">Luma AI</div>
+                        <div style="font-size: 0.8rem; color: #666;">Dream Machine</div>
+                    </div>
+                    <div class="ai-tool-card" data-url="https://www.synthesia.io" style="text-align: center; background: rgba(255,255,255,0.7); padding: 15px; border-radius: 10px; cursor: pointer; transition: all 0.3s ease;">
+                        <div style="font-size: 1.5rem;">👤</div>
+                        <div style="font-weight: 600;">Synthesia</div>
+                        <div style="font-size: 0.8rem; color: #666;">AI 아바타</div>
+                    </div>
+                </div>
+                
+                <!-- 동영상 프롬프트 변환 버튼 -->
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn btn-primary" id="convert-to-video" style="background: linear-gradient(135deg, #ff6b6b 0%, #ffa500 100%); border: none;">
+                        🎥 동영상 프롬프트로 변환하기
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 푸터 -->
+    <div style="background: rgba(255, 255, 255, 0.9); padding: 30px; text-align: center; margin-top: 50px;">
+        <div style="color: #666;">
+            <strong style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                AI 이미지 프롬프트 생성기
+            </strong> | 프로그램 제작: 이성진 (1877-7323) | 후원: 신한은행 110-392-639626
+        </div>
+    </div>
+
+    <script>
+        // 전역 변수
+        let currentMode = 'manual';
+        let selectedType = 'photo';
+
+        // DOM 요소들
+        const manualModeBtn = document.getElementById('manual-mode');
+        const autoModeBtn = document.getElementById('auto-mode');
+        const autoSection = document.getElementById('auto-section');
+        const manualSection = document.getElementById('manual-section');
+        const typeOptions = document.querySelectorAll('.type-option');
+        const formSections = document.querySelectorAll('.form-section');
+        const generateBtn = document.getElementById('generate-btn');
+        const randomBtn = document.getElementById('random-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const resultSection = document.getElementById('result-section');
+        const generatedPrompt = document.getElementById('generated-prompt');
+        const copyBtn = document.getElementById('copy-btn');
+
+        // 랜덤 데이터
+        const randomData = {
+            photo: {
+                subjects: [
+                    "우아한 발레리나가 무대에서 춤추는 모습",
+                    "노련한 요리사가 파스타를 만드는 모습",
+                    "젊은 사진작가가 석양을 촬영하는 모습",
+                    "할아버지가 손자와 체스를 두는 모습",
+                    "여행자가 산꼭대기에서 일출을 보는 모습"
+                ],
+                details: [
+                    "따뜻한 빛이 스며드는 아늑한 공간에서, 집중한 표정으로 작업에 몰입하고 있다",
+                    "자연스러운 미소를 띠며, 주변 환경과 조화롭게 어우러져 있다",
+                    "세련된 옷차림으로 전문가다운 모습을 보여주며, 배경은 부드럽게 흐려져 있다"
+                ]
+            },
+            illustration: {
+                subjects: [
+                    "마법 모자를 쓴 귀여운 고양이 마법사",
+                    "우주복을 입고 별 사이를 여행하는 토끼",
+                    "요리사 모자를 쓰고 케이크를 만드는 곰",
+                    "탐험가 모자를 쓰고 지도를 보는 여우",
+                    "화가 베레모를 쓰고 그림을 그리는 판다"
+                ]
+            },
+            logo: {
+                texts: ["Creative Studio", "TechFlow", "Nature's Best", "Urban Style", "Dream Makers"],
+                concepts: [
+                    "IT 스타트업을 위한 미래적이고 깔끔한 로고",
+                    "친환경 카페를 위한 자연스럽고 따뜻한 로고",
+                    "패션 브랜드를 위한 세련되고 우아한 로고"
+                ]
+            },
+            product: {
+                names: [
+                    "고급 향수 병",
+                    "프리미엄 스킨케어 세럼",
+                    "모던한 스마트워치",
+                    "수제 초콜릿 패키지",
+                    "디자이너 선글라스"
+                ]
+            }
+        };
+
+        // 초기화
+        document.addEventListener('DOMContentLoaded', function() {
+            selectType('photo');
+            switchMode('manual');
+            setupEventListeners();
+        });
+
+        // 이벤트 리스너 설정
+        function setupEventListeners() {
+            // 모드 전환
+            manualModeBtn.addEventListener('click', () => switchMode('manual'));
+            autoModeBtn.addEventListener('click', () => switchMode('auto'));
+
+            // 타입 선택
+            typeOptions.forEach(option => {
+                option.addEventListener('click', () => {
+                    const type = option.dataset.type;
+                    selectType(type);
+                });
+            });
+
+            // 버튼 이벤트
+            generateBtn.addEventListener('click', generatePrompt);
+            randomBtn.addEventListener('click', randomFill);
+            resetBtn.addEventListener('click', resetForm);
+            copyBtn.addEventListener('click', copyPrompt);
+
+            // AI 도구 카드 클릭 이벤트
+            document.querySelectorAll('.ai-tool-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    const url = this.dataset.url;
+                    if (url) {
+                        // 클릭 효과
+                        this.style.transform = 'scale(0.95)';
+                        setTimeout(() => {
+                            this.style.transform = 'scale(1)';
+                            window.open(url, '_blank');
+                        }, 150);
+                    }
+                });
+
+                // 호버 효과
+                card.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateY(-5px)';
+                    this.style.boxShadow = '0 10px 25px rgba(0, 0, 0, 0.2)';
+                    this.style.background = 'rgba(255,255,255,0.9)';
+                });
+
+                card.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateY(0)';
+                    this.style.boxShadow = 'none';
+                    this.style.background = 'rgba(255,255,255,0.7)';
+                });
+            });
+
+            // 동영상 변환 버튼
+            const convertToVideoBtn = document.getElementById('convert-to-video');
+            if (convertToVideoBtn) {
+                convertToVideoBtn.addEventListener('click', convertToVideoPrompt);
+            }
+        }
+
+        // 모드 전환 함수
+        function switchMode(mode) {
+            currentMode = mode;
+            
+            // 버튼 상태 업데이트
+            manualModeBtn.classList.toggle('active', mode === 'manual');
+            autoModeBtn.classList.toggle('active', mode === 'auto');
+
+            // 섹션 표시/숨김
+            if (mode === 'auto') {
+                autoSection.classList.remove('hidden');
+                manualSection.classList.add('hidden');
+            } else {
+                autoSection.classList.add('hidden');
+                manualSection.classList.remove('hidden');
+            }
+        }
+
+        // 타입 선택 함수
+        function selectType(type) {
+            selectedType = type;
+
+            // 타입 옵션 스타일 업데이트
+            typeOptions.forEach(option => {
+                option.classList.toggle('selected', option.dataset.type === type);
+            });
+
+            // 폼 섹션 표시/숨김
+            formSections.forEach(section => {
+                section.classList.remove('active');
+            });
+
+            const targetSection = document.getElementById(type + '-settings');
+            if (targetSection) {
+                targetSection.classList.add('active');
+            }
+        }
+
+        // 프롬프트 생성 함수
+        function generatePrompt() {
+            let prompt = '';
+
+            if (currentMode === 'auto') {
+                prompt = generateAutoPrompt();
+            } else {
+                prompt = generateManualPrompt();
+            }
+
+            if (prompt) {
+                generatedPrompt.textContent = prompt;
+                resultSection.classList.remove('hidden');
+                resultSection.scrollIntoView({ behavior: 'smooth' });
+                
+                // 성공 애니메이션
+                generateBtn.textContent = '✅ 생성 완료!';
+                setTimeout(() => {
+                    generateBtn.textContent = '✨ 프롬프트 생성하기';
+                }, 2000);
+            }
+        }
+
+        // 자동 모드 프롬프트 생성
+        function generateAutoPrompt() {
+            const description = document.getElementById('auto-description').value.trim();
+            const ratio = document.getElementById('ratio').value;
+            const quality = document.getElementById('quality').value;
+
+            if (!description) {
+                alert('이미지 설명을 입력해주세요!');
+                return '';
+            }
+
+            let prompt = '';
+            
+            if (selectedType === 'photo') {
+                prompt = `A photorealistic, ${quality} photograph of ${description}. Professional photography, natural lighting, well-composed shot, sharp focus.`;
+            } else if (selectedType === 'illustration') {
+                prompt = `A beautiful illustration of ${description}. Digital art, vibrant colors, clean lines, professional artwork.`;
+            } else if (selectedType === 'logo') {
+                prompt = `A professional logo design: ${description}. Clean, modern, vector graphics, scalable design.`;
+            } else if (selectedType === 'product') {
+                prompt = `A professional product photograph of ${description}. Commercial photography, studio lighting, clean background, marketing quality.`;
+            }
+
+            prompt += ` --ar ${ratio}`;
+            return prompt;
+        }
+
+        // 수동 모드 프롬프트 생성
+        function generateManualPrompt() {
+            const ratio = document.getElementById('ratio').value;
+            const quality = document.getElementById('quality').value;
+            const purpose = document.getElementById('purpose').value;
+            const avoid = document.getElementById('avoid').value;
+
+            let prompt = '';
+
+            if (selectedType === 'photo') {
+                const subject = document.getElementById('photo-subject').value;
+                const angle = document.getElementById('photo-angle').value;
+                const lighting = document.getElementById('photo-lighting').value;
+                const mood = document.getElementById('photo-mood').value;
+                const details = document.getElementById('photo-details').value;
+
+                if (!subject.trim()) {
+                    alert('핵심 주제를 입력해주세요!');
+                    return '';
+                }
+
+                prompt = `A photorealistic ${angle} of ${subject}. ${details}. The scene is captured with ${lighting}. The atmosphere is ${mood}. ${quality}, professional photography.`;
+
+            } else if (selectedType === 'illustration') {
+                const subject = document.getElementById('illu-subject').value;
+                const style = document.getElementById('illu-style').value;
+                const colors = document.getElementById('illu-colors').value;
+                const background = document.getElementById('illu-background').value;
+
+                if (!subject.trim()) {
+                    alert('그릴 대상을 입력해주세요!');
+                    return '';
+                }
+
+                prompt = `A ${style} illustration of ${subject}. ${colors}, ${background}. Professional digital art, clean design.`;
+
+            } else if (selectedType === 'logo') {
+                const text = document.getElementById('logo-text').value;
+                const concept = document.getElementById('logo-concept').value;
+                const font = document.getElementById('logo-font').value;
+                const colors = document.getElementById('logo-colors').value;
+
+                if (!text.trim() && !concept.trim()) {
+                    alert('로고 텍스트 또는 컨셉을 입력해주세요!');
+                    return '';
+                }
+
+                const logoText = text.trim() ? `"${text}"` : 'logo design';
+                prompt = `A professional logo design ${concept} with text ${logoText}. ${font}, ${colors} color scheme. Vector logo, clean, minimalist.`;
+
+            } else if (selectedType === 'product') {
+                const name = document.getElementById('product-name').value;
+                const background = document.getElementById('product-background').value;
+                const lighting = document.getElementById('product-lighting').value;
+                const angle = document.getElementById('product-angle').value;
+
+                if (!name.trim()) {
+                    alert('제품명을 입력해주세요!');
+                    return '';
+                }
+
+                prompt = `A professional product photograph of ${name} on ${background}. ${lighting}, ${angle}, ${quality}. Commercial photography, marketing quality.`;
+            }
+
+            // 추가 설정 적용
+            if (purpose.trim()) {
+                prompt += ` Designed for ${purpose}.`;
+            }
+
+            if (avoid.trim()) {
+                const avoidItems = avoid.split(',').map(item => `no ${item.trim()}`).join(', ');
+                prompt += ` Avoid: ${avoidItems}.`;
+            }
+
+            prompt += ` --ar ${ratio}`;
+            return prompt.replace(/\s+/g, ' ').trim();
+        }
+
+        // 랜덤 채우기 함수
+        function randomFill() {
+            const data = randomData[selectedType];
+
+            if (selectedType === 'photo') {
+                document.getElementById('photo-subject').value = data.subjects[Math.floor(Math.random() * data.subjects.length)];
+                document.getElementById('photo-details').value = data.details[Math.floor(Math.random() * data.details.length)];
+            } else if (selectedType === 'illustration') {
+                document.getElementById('illu-subject').value = data.subjects[Math.floor(Math.random() * data.subjects.length)];
+            } else if (selectedType === 'logo') {
+                document.getElementById('logo-text').value = data.texts[Math.floor(Math.random() * data.texts.length)];
+                document.getElementById('logo-concept').value = data.concepts[Math.floor(Math.random() * data.concepts.length)];
+            } else if (selectedType === 'product') {
+                document.getElementById('product-name').value = data.names[Math.floor(Math.random() * data.names.length)];
+            }
+
+            // 자동 모드일 경우
+            if (currentMode === 'auto') {
+                const samples = [
+                    "노을이 지는 바다에서 서핑하는 사람의 모습",
+                    "귀여운 강아지가 공원에서 뛰어노는 모습",
+                    "모던하고 세련된 커피숍 로고",
+                    "고급스러운 향수 제품 사진"
+                ];
+                document.getElementById('auto-description').value = samples[Math.floor(Math.random() * samples.length)];
+            }
+
+            // 랜덤 설정 적용
+            const selects = document.querySelectorAll('select');
+            selects.forEach(select => {
+                const options = select.querySelectorAll('option');
+                if (options.length > 1) {
+                    const randomIndex = Math.floor(Math.random() * options.length);
+                    select.selectedIndex = randomIndex;
+                }
+            });
+        }
+
+        // 폼 초기화 함수
+        function resetForm() {
+            // 모든 입력 필드 초기화
+            document.querySelectorAll('input, textarea').forEach(input => {
+                input.value = '';
+            });
+
+            // 모든 선택 박스 초기화
+            document.querySelectorAll('select').forEach(select => {
+                select.selectedIndex = 0;
+            });
+
+            // 결과 숨기기
+            resultSection.classList.add('hidden');
+
+            // 기본 상태로 되돌리기
+            selectType('photo');
+            switchMode('manual');
+        }
+
+        // 복사 함수
+        function copyPrompt() {
+            const promptText = generatedPrompt.textContent;
+            
+            // 클립보드에 복사
+            navigator.clipboard.writeText(promptText).then(() => {
+                copyBtn.textContent = '✅ 복사됨!';
+                setTimeout(() => {
+                    copyBtn.textContent = '📋 복사';
+                }, 2000);
+            }).catch(() => {
+                // 대체 복사 방법
+                const textarea = document.createElement('textarea');
+                textarea.value = promptText;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                
+                copyBtn.textContent = '✅ 복사됨!';
+                setTimeout(() => {
+                    copyBtn.textContent = '📋 복사';
+                }, 2000);
+            });
+        }
+
+        // 동영상 프롬프트 변환 함수
+        function convertToVideoPrompt() {
+            const currentPrompt = generatedPrompt.textContent;
+            
+            if (!currentPrompt || currentPrompt === '여기에 생성된 프롬프트가 표시됩니다.') {
+                alert('먼저 이미지 프롬프트를 생성해주세요!');
+                return;
+            }
+
+            // 이미지 프롬프트를 동영상용으로 변환
+            let videoPrompt = currentPrompt;
+            
+            // 동영상 특화 키워드 추가
+            const videoEnhancements = [
+                'smooth camera movement',
+                'cinematic motion',
+                'dynamic scene',
+                'fluid animation',
+                'professional video quality',
+                'seamless transitions'
+            ];
+
+            // 정적 키워드를 동적 키워드로 변환
+            const staticToMotion = {
+                'photograph': 'video shot',
+                'photo': 'video',
+                'image': 'video scene',
+                'picture': 'moving scene',
+                'shot': 'video sequence',
+                'frame': 'video clip'
+            };
+
+            // 키워드 변환 적용
+            Object.keys(staticToMotion).forEach(key => {
+                const regex = new RegExp(key, 'gi');
+                videoPrompt = videoPrompt.replace(regex, staticToMotion[key]);
+            });
+
+            // 동영상 특화 설명 추가
+            const randomEnhancement = videoEnhancements[Math.floor(Math.random() * videoEnhancements.length)];
+            videoPrompt = videoPrompt.replace('--ar', `, ${randomEnhancement} --ar`);
+
+            // 동영상 길이 추가 (랜덤하게)
+            const durations = ['3 seconds', '5 seconds', '10 seconds', '15 seconds'];
+            const randomDuration = durations[Math.floor(Math.random() * durations.length)];
+            videoPrompt += ` --duration ${randomDuration}`;
+
+            // 결과 표시
+            showVideoPromptResult(videoPrompt);
+        }
+
+        // 동영상 프롬프트 결과 표시
+        function showVideoPromptResult(videoPrompt) {
+            // 동영상 결과 섹션이 없으면 생성
+            let videoResultSection = document.getElementById('video-result-section');
+            if (!videoResultSection) {
+                videoResultSection = document.createElement('div');
+                videoResultSection.id = 'video-result-section';
+                videoResultSection.className = 'card';
+                videoResultSection.innerHTML = `
+                    <h2 style="font-size: 1.5rem; font-weight: 600; margin-bottom: 20px; color: #333;">
+                        🎬 동영상용 프롬프트
+                    </h2>
+                    <div class="result-box">
+                        <button class="copy-btn" id="video-copy-btn">📋 복사</button>
+                        <div id="video-generated-prompt"></div>
+                    </div>
+                    <div style="margin-top: 15px; padding: 15px; background: rgba(255, 193, 7, 0.1); border-radius: 10px; border-left: 4px solid #ffc107;">
+                        <div style="font-weight: 600; color: #856404; margin-bottom: 5px;">💡 동영상 생성 팁</div>
+                        <div style="font-size: 14px; color: #856404;">
+                            • 위 프롬프트를 복사해서 동영상 AI 도구에 붙여넣기하세요<br>
+                            • 움직임과 카메라 워크가 자동으로 추가되었습니다<br>
+                            • 더 자연스러운 영상을 위해 프롬프트를 수정해도 좋습니다
+                        </div>
+                    </div>
+                `;
+                resultSection.parentNode.insertBefore(videoResultSection, resultSection.nextSibling);
+
+                // 동영상 복사 버튼 이벤트
+                document.getElementById('video-copy-btn').addEventListener('click', function() {
+                    const videoPromptText = document.getElementById('video-generated-prompt').textContent;
+                    navigator.clipboard.writeText(videoPromptText).then(() => {
+                        this.textContent = '✅ 복사됨!';
+                        setTimeout(() => {
+                            this.textContent = '📋 복사';
+                        }, 2000);
+                    }).catch(() => {
+                        const textarea = document.createElement('textarea');
+                        textarea.value = videoPromptText;
+                        document.body.appendChild(textarea);
+                        textarea.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(textarea);
+                        
+                        this.textContent = '✅ 복사됨!';
+                        setTimeout(() => {
+                            this.textContent = '📋 복사';
+                        }, 2000);
+                    });
+                });
+            }
+
+            // 동영상 프롬프트 표시
+            document.getElementById('video-generated-prompt').textContent = videoPrompt;
+            videoResultSection.classList.remove('hidden');
+            videoResultSection.scrollIntoView({ behavior: 'smooth' });
+
+            // 버튼 애니메이션
+            const convertBtn = document.getElementById('convert-to-video');
+            convertBtn.textContent = '✅ 변환 완료!';
+            setTimeout(() => {
+                convertBtn.textContent = '🎥 동영상 프롬프트로 변환하기';
+            }, 2000);
+        }
+
+        // 키보드 단축키
+        document.addEventListener('keydown', function(e) {
+            // Ctrl+Enter로 프롬프트 생성
+            if (e.ctrlKey && e.key === 'Enter') {
+                e.preventDefault();
+                generatePrompt();
+            }
+        });
+
+        // 샘플 텍스트 클릭시 입력
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('sample-text') && e.target.textContent.includes('💡')) {
+                const parentGroup = e.target.closest('.input-group');
+                const input = parentGroup?.querySelector('input, textarea');
+                if (input) {
+                    const sampleTexts = e.target.textContent.match(/"([^"]*)"/g);
+                    if (sampleTexts && sampleTexts.length > 0) {
+                        const randomSample = sampleTexts[Math.floor(Math.random() * sampleTexts.length)];
+                        input.value = randomSample.replace(/"/g, '');
+                        input.focus();
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
